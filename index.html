@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dictionary Quiz</title>
+  <style>
+    :root{
+      --bg:#fff; --fg:#111; --muted:#666; --line:#e7e7e7;
+      --shadow: 0 12px 30px rgba(0,0,0,.06);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--fg);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      line-height:1.45;
+    }
+    .wrap{ max-width: 980px; margin: 0 auto; padding: 18px 14px 44px; }
+    
+    .hdr{ display:flex; flex-direction:column; gap:10px; margin-bottom: 12px; }
+    .titleRow{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+    .barRow{
+      display:flex; align-items:center; gap:10px;
+      border:1px solid var(--line);
+      background:#fff;
+      border-radius: 16px;
+      padding: 8px 10px;
+      overflow:hidden;
+    }
+    .stats{
+      display:flex;
+      gap:8px;
+      flex: 1 1 auto;
+      min-width:0;
+      flex-wrap:nowrap;
+      overflow:hidden;
+    }
+    .pill{
+      border:1px solid var(--line);
+      background:#fff;
+      border-radius:999px;
+      padding:5px 8px;
+      font-size:12px;
+      color:#222;
+      display:flex;
+      gap:6px;
+      align-items:center;
+      white-space:nowrap;
+      flex: 0 0 auto;
+      max-width: 100%;
+    }
+    .pill b{ font-weight:850; }
+    .iconbtn, .icononly{
+      border:1px solid var(--line);
+      background:#fff;
+      color:#111;
+      border-radius:12px;
+      padding:9px 10px;
+      cursor:pointer;
+      font-weight: 720;
+      letter-spacing:.2px;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      user-select:none;
+    }
+    .icononly{ padding:9px; }
+    .iconbtn svg, .icononly svg{
+      width:18px; height:18px;
+      fill: currentColor;
+      flex: 0 0 auto;
+    }
+    .iconbtn .lbl{ line-height:1; }
+    .primary.iconbtn{
+      background:#111; color:#fff; border-color:#111;
+    }
+    .primary.iconbtn svg{ fill: currentColor; }
+    @media (max-width:480px){
+      .barRow{ padding: 7px 8px; gap:8px; }
+      .pill{ font-size:11px; padding:4px 7px; }
+      .iconbtn{ padding:8px 9px; }
+      .iconbtn .lbl{ font-size:13px; }
+    }
+h1{ margin:0; font-size:16px; font-weight:780; letter-spacing:.2px; }
+    .stats{ display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+    .pill{
+      border:1px solid var(--line); background:#fff;
+      border-radius:999px; padding:6px 10px; font-size:12px; color:#222;
+      display:flex; gap:6px; align-items:center; white-space:nowrap;
+    }
+    .pill b{ font-weight:850; }
+    .card{
+      border:1px solid var(--line);
+      background:#fafafa;
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:16px;
+    }
+    .toprow{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    .prompt{ min-width:260px; flex:1 1 auto; }
+    .qtitle{ margin:0; font-size:12px; color:var(--muted); }
+    .definition{ margin:6px 0 0; font-size: 20px; word-break: break-word; }
+    .hint{ margin-top: 8px; font-size: 12px; color: var(--muted); min-height: 16px; }
+    .controls{ display:flex; gap:10px; align-items:center; justify-content:flex-end; flex-wrap:wrap; }
+    button{
+      border:1px solid var(--line);
+      background:#fff;
+      color:#111;
+      border-radius:12px;
+      padding:10px 12px;
+      cursor:pointer;
+      font-weight: 720;
+      letter-spacing:.2px;
+    }
+    button:disabled{ opacity:.55; cursor:not-allowed; }
+    .primary{ background:#111; color:#fff; border-color:#111; }
+    .ghost{ background: transparent; }
+    .grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    @media (max-width:720px){ .grid{grid-template-columns:1fr} .definition{font-size:18px} }
+    .opt{
+      display:flex; align-items:center; gap:12px;
+      border:1px solid var(--line);
+      background:#fff;
+      border-radius:16px;
+      padding: 12px;
+      user-select:none;
+      cursor:pointer;
+      transition: transform .06s ease, border-color .12s ease;
+      box-shadow: 0 1px 0 rgba(0,0,0,.02);
+    }
+    .opt:hover{ transform: translateY(-1px); border-color:#cfcfcf; }
+    .opt[aria-disabled="true"]{ opacity:.65; cursor:not-allowed; }
+    .opt[aria-selected="true"]{ border-color:#111; outline: 2px solid rgba(17,17,17,.12); }
+    .light{
+      width: 42px; height: 42px; border-radius:999px;
+      background:#111; color:#fff;
+      display:grid; place-items:center;
+      font-weight:900; letter-spacing:.5px;
+      flex: 0 0 auto;
+    }
+    .word{ font-size: 16px; font-weight: 800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    .panel{ margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; display:none; }
+    .panel.show{ display:block; }
+    .result{ font-size: 12px; color: var(--muted); margin-bottom: 10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .badge{ border:1px solid var(--line); border-radius:999px; padding: 5px 10px; background:#fff; font-size:12px; color:#111; font-weight:850; letter-spacing:.2px; }
+    .defs{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width:840px){ .defs{ grid-template-columns: 1fr; } }
+    .defcard{ border:1px solid var(--line); background:#fff; border-radius:16px; padding: 12px; }
+    .defhead{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 6px; }
+    .defword{ font-weight:900; letter-spacing:.2px; display:flex; gap:8px; align-items:center; min-width:0; }
+    .tag{ font-size: 11px; color: var(--muted); font-weight: 700; border:1px solid var(--line); border-radius:999px; padding: 2px 8px; background:#fff; white-space:nowrap; }
+    .deflist{ margin:0; padding-left: 18px; color:#111; font-size: 13px; }
+    .deflist li{ margin: 4px 0; }
+    .muted{ color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+    .kbd{ border:1px solid var(--line); border-bottom-width:2px; border-radius:8px; padding: 1px 6px; background:#fff; color:#222; font-size: 12px; font-weight:800; }
+
+    dialog{
+      border:1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      max-width: 720px;
+      width: calc(100% - 28px);
+      box-shadow: var(--shadow);
+    }
+    dialog::backdrop{ background: rgba(0,0,0,.18); }
+    textarea{
+      width:100%;
+      min-height: 180px;
+      border:1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      font: inherit;
+      resize: vertical;
+      background:#fff;
+      color:#111;
+      line-height:1.4;
+    }
+    .row{ display:flex; gap:10px; align-items:center; justify-content:flex-end; flex-wrap:wrap; margin-top: 10px; }
+    .leftrow{ justify-content:space-between; }
+    .smallnote{ font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+    .toggle{
+      border:1px solid var(--line);
+      background:#fff;
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 750;
+      cursor: pointer;
+      user-select:none;
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    .dot{ width:10px; height:10px; border-radius:99px; background:#111; }
+    .dot.off{ background:#bbb; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    
+    <header class="hdr">
+      <div class="titleRow">
+        <h1>Dictionary Quiz</h1>
+      </div>
+      <div class="barRow">
+        <div class="stats" id="stats"></div>
+        <button class="iconbtn" id="resetBtn" title="Reset metrics" aria-label="Reset">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6V3L8 7l4 4V8c2.76 0 5 2.24 5 5a5 5 0 1 1-9.58-2H6.1A7 7 0 1 0 12 6z"/></svg>
+        </button>
+      </div>
+    </header>
+
+
+    <div class="card">
+      <div class="toprow">
+        <div class="prompt">
+          <p class="qtitle">Pick the word that best matches this definition:</p>
+          <p class="definition" id="definition">…</p>
+          <div class="hint" id="hint"></div>
+        </div>
+        <div class="controls">
+          <button class="ghost" id="wordsBtn" title="Your word list">Words</button>
+          <button class="ghost" id="clearSeenBtn" title="Avoid repeats by clearing seen list">Clear seen</button>
+          <button class="ghost" id="resetBtn" title="Reset metrics">Reset</button>
+          <button class="primary" id="nextBtn" title="Next">Next</button>
+        </div>
+      </div>
+
+      <div class="grid" id="options"></div>
+
+      <div class="panel" id="panel">
+        <div class="result" id="result"></div>
+        <div class="defs" id="defs"></div>
+        <div class="muted">
+          Shortcuts: <span class="kbd">A</span> <span class="kbd">B</span> <span class="kbd">C</span> <span class="kbd">D</span> • Next
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="dlg">
+    <div class="row leftrow">
+      <div style="font-weight:900; letter-spacing:.2px;">Word Source</div>
+      <button id="closeDlg">Close</button>
+    </div>
+
+    <div class="row leftrow" style="margin-top:10px;">
+      <div class="toggle" id="useCustomToggle" role="switch" aria-checked="false">
+        <span class="dot off" id="dot"></span>
+        Use my word list
+      </div>
+      <div class="smallnote" id="sourceInfo"></div>
+    </div>
+
+    <div class="smallnote">Paste one English word per line. You can paste thousands. Saved locally in your browser.</div>
+    <textarea id="customList" placeholder="Example:
+abrogate
+ubiquitous
+mitigate
+..."></textarea>
+
+    <div class="row">
+      <button id="clearCustom">Clear list</button>
+      <button class="primary" id="saveCustom">Save</button>
+    </div>
+  </dialog>
+
+<script>
+  // ----------------- Built-in SAT/TOEFL/GRE word list -----------------
+  const BUILTIN_WORDS = ["abate", "aberration", "abhor", "abject", "abrogate", "abscond", "abstemious", "abstruse", "accolade", "accretion", "acquiesce", "acrimony", "adamant", "adept", "admonish", "adulterate", "adversarial", "affable", "affectation", "affinity", "aggrandize", "aggregate", "alacrity", "albeit", "alienate", "alleviate", "allude", "altruistic", "amalgamate", "ambivalent", "ameliorate", "amenable", "anachronistic", "analogous", "anathema", "anecdote", "anomaly", "antagonize", "antecedent", "antipathy", "apathy", "appease", "appraise", "approbation", "arbitrary", "arcane", "arduous", "articulate", "ascertain", "assiduous", "assuage", "astute", "atrophy", "audacious", "austere", "avaricious", "aversion", "banal", "belie", "belligerent", "benevolent", "benign", "bias", "boisterous", "bolster", "bombastic", "brevity", "bucolic", "burgeon", "byzantine", "cacophony", "cajole", "calibrate", "candor", "capricious", "caricature", "catalyst", "caustic", "censure", "cerebral", "chicanery", "circumspect", "clandestine", "coalesce", "cogent", "coherent", "collusion", "complacent", "conciliatory", "concur", "condone", "confound", "conjecture", "connoisseur", "conscientious", "consensus", "contend", "contentious", "contingent", "contrite", "controvert", "conundrum", "converge", "convivial", "corroborate", "cosmopolitan", "credulous", "cull", "cunning", "curt", "cynical", "dearth", "debunk", "decimate", "defer", "deference", "deft", "delineate", "demur", "denounce", "deplete", "deprecate", "deride", "despot", "destitute", "deter", "detrimental", "deviate", "dexterous", "diatribe", "dichotomy", "diffuse", "diligent", "diminutive", "disdain", "disparate", "dispel", "disseminate", "dissonance", "divulge", "dogmatic", "dormant", "dubious", "ebullient", "eclectic", "efficacy", "egregious", "elicit", "elucidate", "emulate", "enervate", "enigmatic", "enigma", "ennui", "ephemeral", "equanimity", "equivocal", "erudite", "escalate", "esoteric", "espouse", "eulogy", "evanescent", "exacerbate", "exacting", "exalt", "exonerate", "expedite", "explicit", "exploit", "extol", "facilitate", "fallacious", "fastidious", "fervent", "flout", "forbearance", "formidable", "frugal", "futile", "garrulous", "germane", "gratuitous", "gregarious", "harangue", "haughty", "hedge", "heresy", "homogeneous", "humble", "hyperbole", "hypothesis", "immutable", "impair", "impassive", "impeccable", "imperative", "impervious", "implicit", "incongruous", "incisive", "indict", "indifferent", "indolent", "ineffable", "inevitable", "inhibit", "innate", "insidious", "integrity", "intrepid", "inveterate", "irrefutable", "jargon", "judicious", "laconic", "latent", "laud", "lucid", "magnanimous", "malign", "malleable", "maverick", "meticulous", "mitigate", "mollify", "mundane", "naive", "nebulous", "nefarious", "novice", "nuance", "obsolete", "obstinate", "ominous", "opaque", "opportunistic", "optimal", "oscillate", "ostentatious", "paradigm", "paradox", "parsimonious", "patent", "paucity", "pedantic", "penchant", "perfunctory", "peripheral", "pernicious", "persistent", "pertinent", "pervasive", "philanthropic", "placate", "plagiarize", "plausible", "predominant", "precarious", "premise", "prescient", "pristine", "prone", "prohibit", "prolific", "prosaic", "prudent", "qualitative", "quantitative", "quell", "quixotic", "rancor", "rationalize", "reconcile", "redundancy", "refute", "relegate", "resilient", "rhetoric", "rigorous", "robust", "sanction", "scathing", "scrutinize", "succinct", "superfluous", "sustain", "sustainable", "tacit", "tactful", "tenacious", "tenuous", "tentative", "thesis", "transient", "transform", "ubiquitous", "undermine", "validate", "verbose", "viable", "volatile", "wary", "zealous", "absolve", "abysmal", "acumen", "adroit", "aesthetic", "allege", "allocate", "animosity", "apprehend", "arid", "artifice", "ascetic", "aspersion", "assail", "assess", "attenuate", "attrition", "avow", "banter", "beguile", "bereft", "blatant", "blithe", "brazen", "capitulate", "cathartic", "caveat", "chastise", "chronic", "circumvent", "coerce", "commensurate", "compel", "compile", "concede", "concurrent", "conducive", "conflate", "conformity", "construe", "consummate", "contemplate", "contrive", "copious", "corrosive", "credence", "culpable", "daunting", "debase", "debilitate", "decorum", "deficient", "degrade", "deliberate", "demanding", "deprive", "derivative", "desolate", "despondent", "deterrent", "devious", "dilapidated", "discern", "discreet", "discrete", "disrupt", "divergent", "docile", "dogged", "dupe", "durable", "edify", "effrontery", "elated", "elusive", "embellish", "eminent", "emphatic", "enchant", "encompass", "encroach", "endemic", "endow", "endure", "engender", "enlighten", "enmity", "entail", "enthrall", "entice", "entrenched", "enumerate", "epitome", "equitable", "erratic", "eschew", "esteem", "ethereal", "evasive", "exemplary", "expunge", "extant", "extenuate", "exult", "feasible", "fickle", "finesse", "fledgling", "fluctuate", "fortify", "fractious", "frivolous", "furtive", "garner", "gaudy", "genial", "glut", "guile", "hackneyed", "hamper", "heinous", "herald", "hinder", "iconoclast", "idiosyncratic", "illustrious", "imminent", "immobile", "impede", "impose", "impoverish", "improvise", "inadvertent", "incite", "incredulous", "incumbent", "induce", "inept", "inert", "infamous", "inference", "influx", "inherent", "innocuous", "insolent", "instigate", "integral", "intricate", "intrigue", "inundate", "irate", "itinerary", "jeopardize", "lament", "lethargic", "lofty", "lucrative", "lurid", "makeshift", "manifold", "mendacious", "mercurial", "minuscule", "monotonous", "morose", "muted", "negligent", "notorious", "oblique", "obtuse", "onerous", "ornate", "outlandish", "palatable", "paramount", "partisan", "pensive", "perilous", "perpetual", "perplex", "persevere", "petulant", "placid", "poignant", "porous", "preclude", "precursor", "predicament", "preempt", "pretense", "prodigal", "profuse", "proliferate", "provoke", "pungent", "quirk", "recant", "recluse", "recoil", "recount", "reproach", "revere", "revoke", "sagacious", "salient", "satire", "saturate", "savor", "scarce", "scorn", "severe", "shrewd", "skew", "slight", "solicit", "sporadic", "stagnant", "stark", "stoic", "subtle", "sullen", "surmise", "tenet", "thrive", "timid", "torpid", "trite", "turbulent", "unfathomable", "unwarranted", "venerate", "vindicate", "wan", "wane", "whimsical", "wither"];
+
+  // ----------------- Storage -----------------
+  const METRICS_KEY = "leq_metrics_v2";
+  const DECK_KEY    = "leq_deck_v2";      // remaining words (shuffle-bag)
+  const SEEN_KEY    = "leq_seen_v2";
+  const SETTINGS_KEY= "leq_settings_v2";
+  const CUSTOM_KEY  = "leq_custom_words_v2";
+
+  const DEFAULT_METRICS = { total:0, correct:0, wrong:0, streak:0, bestStreak:0 };
+
+  function loadJSON(key, fallback){
+    try{ const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+    catch(_){ return fallback; }
+  }
+  function saveJSON(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+  let metrics  = loadJSON(METRICS_KEY, { ...DEFAULT_METRICS });
+  let seen     = loadJSON(SEEN_KEY, []);
+  let deck     = loadJSON(DECK_KEY, []);
+  let settings = loadJSON(SETTINGS_KEY, { useCustom:false });
+  let customWords = loadJSON(CUSTOM_KEY, []);
+
+  // ----------------- UI -----------------
+  const $stats = document.getElementById("stats");
+  const $definition = document.getElementById("definition");
+  const $hint = document.getElementById("hint");
+  const $options = document.getElementById("options");
+  const $panel = document.getElementById("panel");
+  const $result = document.getElementById("result");
+  const $defs = document.getElementById("defs");
+
+  const letters = ["A","B","C","D"];
+
+  function renderStats(){
+    const acc = metrics.total ? (100*metrics.correct/metrics.total) : 0;
+    $stats.innerHTML = `
+      <div class="pill">Total <b>${metrics.total}</b></div>
+      <div class="pill">Correct <b>${metrics.correct}</b></div>
+      <div class="pill">Wrong <b>${metrics.wrong}</b></div>
+      <div class="pill">Acc <b>${acc.toFixed(1)}%</b></div>
+    `;
+  }
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for (let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  function normalizeWord(w){
+    return String(w||"").trim().toLowerCase().replace(/[^a-z-]/g,"");
+  }
+
+  function uniqWords(list){
+    const s = new Set();
+    const out = [];
+    for(const w of list){
+      const n = normalizeWord(w);
+      if(!n) continue;
+      if(s.has(n)) continue;
+      s.add(n);
+      out.push(n);
+    }
+    return out;
+  }
+
+  function getSourceWords(){
+    if(settings.useCustom && customWords && customWords.length){
+      return customWords;
+    }
+    return BUILTIN_WORDS.map(w => normalizeWord(w)).filter(Boolean);
+  }
+
+  // Shuffle-bag deck: no repeats until exhausted
+  function rebuildDeck(){
+    const src = getSourceWords();
+    deck = shuffle(src);
+    saveJSON(DECK_KEY, deck);
+  }
+
+  function drawFromDeck(){
+    if(!deck || deck.length === 0) rebuildDeck();
+    const w = deck.pop();
+    saveJSON(DECK_KEY, deck);
+    return w;
+  }
+
+  // pick distractors that look plausible (similar length / prefix), not synonyms
+  function pickDistractors(target){
+    const src = getSourceWords();
+    const t = normalizeWord(target);
+    const tlen = t.length;
+    const pref2 = t.slice(0,2);
+    const pref1 = t.slice(0,1);
+
+    const candidates = src.filter(w => w !== t)
+      .filter(w => Math.abs(w.length - tlen) <= 2 || w.startsWith(pref2) || w.startsWith(pref1));
+
+    const pool = candidates.length >= 30 ? candidates : src.filter(w => w !== t);
+
+    const picked = shuffle(pool).slice(0, 60);
+    return shuffle(picked).slice(0, 10);
+  }
+
+  // Dictionary API: https://dictionaryapi.dev/
+  async function fetchDefinitions(word){
+    const url = "https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(word);
+    const r = await fetch(url);
+    if(!r.ok) throw new Error("dict_failed");
+    const j = await r.json();
+    const out = [];
+    const entry = Array.isArray(j) ? j[0] : null;
+    const meanings = entry?.meanings || [];
+    for(const m of meanings.slice(0,2)){
+      const pos = m.partOfSpeech || "";
+      const defs = (m.definitions || []).slice(0,2).map(d => d.definition).filter(Boolean);
+      if(defs.length) out.push({ pos, defs });
+    }
+    if(!out.length) throw new Error("dict_empty");
+    return out;
+  }
+
+  function formatPrompt(defs){
+    const first = defs[0];
+    const line = first?.defs?.[0] || "—";
+    const pos  = first?.pos ? `(${first.pos})` : "";
+    return { line, pos };
+  }
+
+  function clearPanel(){
+    $panel.classList.remove("show");
+    $result.innerHTML = "";
+    $defs.innerHTML = "";
+  }
+
+  function renderOptions(optionWords){
+    $options.innerHTML = "";
+    optionWords.forEach((w, idx) => {
+      const div = document.createElement("div");
+      div.className = "opt";
+      div.setAttribute("role","button");
+      div.setAttribute("tabindex","0");
+      div.dataset.index = String(idx);
+      div.innerHTML = `<div class="light">${letters[idx]}</div><div class="word">${w}</div>`;
+      div.addEventListener("click", () => choose(idx));
+      div.addEventListener("keydown", (e) => {
+        if(e.key === "Enter" || e.key === " "){ e.preventDefault(); choose(idx); }
+      });
+      $options.appendChild(div);
+    });
+  }
+
+  function lockOptions(lock=true){
+    [...$options.children].forEach(el => el.setAttribute("aria-disabled", String(lock)));
+  }
+
+  // Current round
+  let current = null;
+
+  async function buildRound(){
+    clearPanel();
+    lockOptions(false);
+    $definition.textContent = "…";
+    $hint.textContent = "";
+
+    // Try multiple draws until we get a word with a usable definition
+    let target = null;
+    let targetDefs = null;
+
+    for(let attempt=0; attempt<12; attempt++){
+      const candidate = drawFromDeck();
+      try{
+        const defs = await fetchDefinitions(candidate);
+        target = candidate;
+        targetDefs = defs;
+        break;
+      }catch(_){
+        target = candidate;
+        targetDefs = null;
+      }
+    }
+
+    if(!target) target = drawFromDeck();
+
+    if(!targetDefs){
+      try{ targetDefs = await fetchDefinitions(target); }
+      catch(_){ targetDefs = [{ pos:"", defs:["(Definition unavailable — still try.)"] }]; }
+    }
+
+    const { line, pos } = formatPrompt(targetDefs);
+
+    const distractorPool = pickDistractors(target);
+    const picked = shuffle(distractorPool).slice(0,3);
+    const options = shuffle([target, ...picked]).slice(0,4);
+    const correctIndex = options.findIndex(w => w.toLowerCase() === target.toLowerCase());
+
+    // update seen
+    seen.push(target);
+    if(seen.length > 120) seen = seen.slice(-120);
+    saveJSON(SEEN_KEY, seen);
+
+    current = {
+      target, options, correctIndex,
+      promptText: line, promptPOS: pos,
+      defsCache: new Map([[target.toLowerCase(), targetDefs]])
+    };
+
+    $definition.textContent = line;
+    $hint.textContent = pos ? pos : "";
+    renderOptions(options);
+  }
+
+  async function choose(idx){
+    if(!current) return;
+    if($panel.classList.contains("show")) return;
+
+    const chosenWord = current.options[idx];
+    const isCorrect = (idx === current.correctIndex);
+
+    metrics.total += 1;
+    if(isCorrect){
+      metrics.correct += 1;
+      metrics.streak += 1;
+      if(metrics.streak > metrics.bestStreak) metrics.bestStreak = metrics.streak;
+    } else {
+      metrics.wrong += 1;
+      metrics.streak = 0;
+    }
+    saveJSON(METRICS_KEY, metrics);
+    renderStats();
+
+    [...$options.children].forEach((el, i) => {
+      el.setAttribute("aria-selected", String(i === idx));
+      el.setAttribute("aria-disabled", "true");
+    });
+
+    const correctWord = current.options[current.correctIndex];
+
+    $result.innerHTML = `
+      <span class="badge">${isCorrect ? "Correct" : "Wrong"}</span>
+      <span class="badge">Answer: <b>${correctWord}</b></span>
+    `;
+
+    $panel.classList.add("show");
+    $defs.innerHTML = "";
+
+    const tasks = current.options.map(async (w) => {
+      const key = w.toLowerCase();
+      if(current.defsCache.has(key)) return [w, current.defsCache.get(key)];
+      try{
+        const defs = await fetchDefinitions(w);
+        current.defsCache.set(key, defs);
+        return [w, defs];
+      }catch(_){
+        const defs = [{ pos:"", defs:["(Definition unavailable.)"] }];
+        current.defsCache.set(key, defs);
+        return [w, defs];
+      }
+    });
+
+    const results = await Promise.all(tasks);
+
+    for(const [w, defs] of results){
+      const isTheCorrect = (w.toLowerCase() === correctWord.toLowerCase());
+      const isChosen = (w.toLowerCase() === chosenWord.toLowerCase());
+
+      const card = document.createElement("div");
+      card.className = "defcard";
+
+      const head = document.createElement("div");
+      head.className = "defhead";
+
+      const left = document.createElement("div");
+      left.className = "defword";
+      left.title = w;
+      left.innerHTML = `
+        <span>${w}</span>
+        ${isTheCorrect ? `<span class="tag">answer</span>` : ``}
+        ${isChosen ? `<span class="tag">chosen</span>` : ``}
+      `;
+
+      const right = document.createElement("div");
+      right.style.fontWeight = "900";
+      right.textContent = isTheCorrect ? "✓" : "";
+
+      head.appendChild(left);
+      head.appendChild(right);
+
+      const list = document.createElement("ul");
+      list.className = "deflist";
+
+      const bullets = [];
+      for(const m of defs){
+        for(const d of (m.defs || [])){
+          bullets.push(m.pos ? `${m.pos}: ${d}` : d);
+        }
+      }
+      for(const b of bullets.slice(0,4)){
+        const li = document.createElement("li");
+        li.textContent = b;
+        list.appendChild(li);
+      }
+
+      card.appendChild(head);
+      card.appendChild(list);
+      $defs.appendChild(card);
+    }
+  }
+
+  function resetMetrics(){
+    metrics = { ...DEFAULT_METRICS };
+    saveJSON(METRICS_KEY, metrics);
+    renderStats();
+  }
+
+  function clearSeen(){
+    seen = [];
+    saveJSON(SEEN_KEY, seen);
+    deck = [];
+    saveJSON(DECK_KEY, deck);
+  }
+
+  // ----------------- Words dialog -----------------
+  const dlg = document.getElementById("dlg");
+  const wordsBtn = document.getElementById("wordsBtn");
+  const closeDlg = document.getElementById("closeDlg");
+  const customList = document.getElementById("customList");
+  const saveCustom = document.getElementById("saveCustom");
+  const clearCustom = document.getElementById("clearCustom");
+  const useCustomToggle = document.getElementById("useCustomToggle");
+  const dot = document.getElementById("dot");
+  const sourceInfo = document.getElementById("sourceInfo");
+
+  function refreshDialogUI(){
+    useCustomToggle.setAttribute("aria-checked", String(!!settings.useCustom));
+    dot.className = "dot" + (settings.useCustom ? "" : " off");
+    customList.value = (customWords || []).join("\n");
+    const builtinCount = BUILTIN_WORDS.length;
+    const customCount = (customWords || []).length;
+    sourceInfo.textContent = settings.useCustom
+      ? `Using your list: ${customCount} words`
+      : `Using built-in list: ${builtinCount} words`;
+  }
+
+  wordsBtn.addEventListener("click", () => {
+    refreshDialogUI();
+    dlg.showModal();
+  });
+  closeDlg.addEventListener("click", () => dlg.close());
+
+  useCustomToggle.addEventListener("click", () => {
+    settings.useCustom = !settings.useCustom;
+    saveJSON(SETTINGS_KEY, settings);
+    deck = [];
+    saveJSON(DECK_KEY, deck);
+    refreshDialogUI();
+  });
+
+  saveCustom.addEventListener("click", () => {
+    const lines = customList.value.split(/\r?\n/).map(s => s.trim());
+    customWords = uniqWords(lines);
+    saveJSON(CUSTOM_KEY, customWords);
+    deck = [];
+    saveJSON(DECK_KEY, deck);
+    refreshDialogUI();
+    dlg.close();
+    buildRound();
+  });
+
+  clearCustom.addEventListener("click", () => {
+    customWords = [];
+    saveJSON(CUSTOM_KEY, customWords);
+    customList.value = "";
+    deck = [];
+    saveJSON(DECK_KEY, deck);
+    refreshDialogUI();
+  });
+
+  // Buttons
+  document.getElementById("nextBtn").addEventListener("click", buildRound);
+  document.getElementById("resetBtn").addEventListener("click", resetMetrics);
+  document.getElementById("clearSeenBtn").addEventListener("click", () => { clearSeen(); buildRound(); });
+
+  // Keyboard
+  window.addEventListener("keydown", (e) => {
+    if(!current) return;
+    const k = e.key.toLowerCase();
+    if(k === "n") buildRound();
+    if(k === "a") choose(0);
+    if(k === "b") choose(1);
+    if(k === "c") choose(2);
+    if(k === "d") choose(3);
+  });
+
+  // Start
+  renderStats();
+  if(!deck || deck.length === 0) rebuildDeck();
+  buildRound();
+</script>
+</body>
+</html>
